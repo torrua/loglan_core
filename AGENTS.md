@@ -21,7 +21,8 @@ loglan_core/         # main package
 ├── word.py, author.py, definition.py, event.py, key.py,
 │   type.py, setting.py, syllable.py, word_spell.py   # models
 ├── relationships.py # many-to-many association tables
-├── addons/          # selectors, exporter, word linker/sourcer
+├── addons/          # filters (WildcardMatch), word linker/sourcer
+├── morphology.py    # domain re-exports (WordLinker, WordSource, WordSourcer)
 └── service/         # annotated types (str_008..str_255) + table name constants
 tests/
 ├── data.py          # shared test data dicts
@@ -30,15 +31,15 @@ tests/
 └── test_async/      # async tests (aiosqlite)
 ```
 
-Public API is exported from `loglan_core/__init__.py`. Import via `from loglan_core import Word, Base, WordSelector, ...`.
+Public API is exported from `loglan_core/__init__.py`. Import via `from loglan_core import Word, Definition, Key, Base, ...` and use native SQLAlchemy `select(...)` with model predicate methods (`Word.by_name`, `Word.by_key`, `Base.like`, `Base.eager_options`, etc.).
 
 ## Key conventions
 
 - All models inherit `BaseModel(AsyncAttrs, DeclarativeBase)` from `base.py`
 - String length annotations (`str_008`..`str_255`) are custom `Annotated` types mapped to `String(n)` via `type_annotation_map` in `BaseModel.registry`
-- Model class-level `Mapped` columns AND explicit `__init__` with named parameters are both defined
+- Models use standard SQLAlchemy 2.0 `DeclarativeBase` keyword constructors (no manual positional `__init__`)
 - DB column names sometimes differ from attribute names (e.g. `tid_old` maps to `TID_old`, `type_id` maps to `type`)
-- `Word.type` uses `lazy="joined"` (required for `affixes`/`complexes` hybrid properties to work)
+- `Word.type` uses `lazy="joined"` (required for `djifoa`/`complexes` hybrid properties to work)
 - Association tables: `t_connect_authors`, `t_connect_words`, `t_connect_keys` (exported from `loglan_core`)
 
 ## Testing
