@@ -66,7 +66,7 @@ def test_passive_delete_skips_orm_select_on_definitions(db_session):
 
 def test_version_matches_pyproject():
     """loglan_core.__version__ should stay in sync with package metadata."""
-    assert loglan_core.__version__ == "0.7.0"
+    assert loglan_core.__version__ == "0.7.1"
 
 
 def test_key_has_composite_word_language_index():

@@ -107,3 +107,16 @@ def test_eager_options_and_extended_predicates(db_session):
     allowed_sylls = db_session.scalars(select(Syllable).where(Syllable.allowed_only())).all()
     assert all(s.allowed for s in allowed_sylls)
 
+
+def test_definition_extract_keys_and_word_event_diff(db_session):
+    """Test Definition.extract_keys() and Word.appeared_at / Word.deprecated_at."""
+    assert Definition.extract_keys("X is «act» or «act» by «actor».") == ["act", "actor"]
+    assert Definition.extract_keys("no keys here") == []
+
+    appeared = db_session.scalars(select(Word).where(Word.appeared_at(1))).all()
+    assert any(w.name == "kakto" for w in appeared)
+
+    deprecated = db_session.scalars(select(Word).where(Word.deprecated_at(5))).all()
+    assert len(deprecated) > 0
+
+

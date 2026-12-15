@@ -4,6 +4,7 @@ This module contains a basic Definition Model
 
 from __future__ import annotations
 
+import re
 from typing import TYPE_CHECKING
 
 from sqlalchemy import ColumnElement, ForeignKey, Index, Text
@@ -133,6 +134,12 @@ class BaseDefinition(BaseModel):
         from loglan_core.addons.filters import filter_definition_by_event
 
         return filter_definition_by_event(event_id, model=cls)
+
+    @classmethod
+    def extract_keys(cls, body: str) -> list[str]:
+        """Extract unique keyword strings enclosed in «...» preserving order."""
+        matches = re.findall(cls.KEY_PATTERN, body or "")
+        return list(dict.fromkeys(m.strip() for m in matches if m.strip()))
 
     @classmethod
     def search(cls, text: str, case_sensitive: bool = False) -> ColumnElement[bool]:

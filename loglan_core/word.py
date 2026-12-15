@@ -496,6 +496,16 @@ class BaseWord(BaseModel):
         return filter_word_by_event_id(event_id)
 
     @classmethod
+    def appeared_at(cls, event_id: int) -> ColumnElement[bool]:
+        """Filter words that first appeared at the given event_id."""
+        return cls.event_start_id == event_id
+
+    @classmethod
+    def deprecated_at(cls, event_id: int) -> ColumnElement[bool]:
+        """Filter words that were deprecated at the given event_id."""
+        return cls.event_end_id == event_id
+
+    @classmethod
     def by_derivatives(cls, word_id: int) -> ColumnElement[bool]:
         """Filter words derived from the given parent word_id."""
         from loglan_core.addons.filters import filter_word_derivatives

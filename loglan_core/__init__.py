@@ -12,7 +12,7 @@ __email__ = "torrua@gmail.com"
 try:
     __version__ = version("Loglan-Core")
 except PackageNotFoundError:
-    __version__ = "0.7.0"
+    __version__ = "0.7.1"
 
 from loglan_core.relationships import (
     t_connect_authors,
