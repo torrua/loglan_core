@@ -1,6 +1,8 @@
-import pytest
-from loglan_core import Word
 import datetime
+
+import pytest
+
+from loglan_core import Word
 
 
 @pytest.mark.usefixtures("db_session")

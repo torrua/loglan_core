@@ -7,10 +7,9 @@ from __future__ import annotations
 import datetime
 from typing import TYPE_CHECKING, Any, cast
 
-from sqlalchemy import ForeignKey, JSON, and_
+from sqlalchemy import JSON, ForeignKey, Index, and_
 from sqlalchemy.ext.hybrid import Comparator, hybrid_property
-from sqlalchemy.orm import mapped_column, Mapped
-from sqlalchemy.orm import relationship
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .author import BaseAuthor
 from .base import BaseModel
@@ -110,6 +109,14 @@ class BaseWord(BaseModel):
     """
 
     __tablename__ = T_NAME_WORDS
+    __table_args__ = (
+        Index(
+            "ix_words_name_trgm",
+            "name",
+            postgresql_using="gin",
+            postgresql_ops={"name": "gin_trgm_ops"},
+        ),
+    )
 
     def __init__(  # pylint: disable=too-many-positional-arguments
         self,
@@ -287,7 +294,7 @@ class BaseWord(BaseModel):
     - **Nullable**: True
     """
 
-    notes: Mapped[dict[str, str] | None] = mapped_column(JSON)
+    notes: Mapped[dict[str, str] | None] = mapped_column(JSON(none_as_null=True))
     """Additional notes about the word.
 
     This attribute allows for the storage of any extra information or comments 
@@ -418,6 +425,7 @@ class BaseWord(BaseModel):
     authors: Mapped[list[BaseAuthor]] = relationship(
         secondary=t_connect_authors,
         back_populates="contribution",
+        passive_deletes=True,
     )
     """List of authors associated with the word.
 
@@ -432,6 +440,7 @@ class BaseWord(BaseModel):
     definitions: Mapped[list[BaseDefinition]] = relationship(
         back_populates="source_word",
         cascade="all, delete-orphan",
+        passive_deletes=True,
     )
     """List of definitions for the word.
 
@@ -449,6 +458,7 @@ class BaseWord(BaseModel):
         primaryjoin=(t_connect_words.c.parent_id == id),
         secondaryjoin=(t_connect_words.c.child_id == id),
         back_populates="parents",
+        passive_deletes=True,
     )
     """List of words derived from this word.
 
@@ -466,6 +476,7 @@ class BaseWord(BaseModel):
         primaryjoin=(t_connect_words.c.child_id == id),
         secondaryjoin=(t_connect_words.c.parent_id == id),
         back_populates="derivatives",
+        passive_deletes=True,
     )
     """List of parent words of this word.
 

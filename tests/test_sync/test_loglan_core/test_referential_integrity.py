@@ -5,16 +5,17 @@ Tests for foreign key ON DELETE rules and referential integrity.
 import pytest
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
+
 from loglan_core import (
-    Word,
     Author,
+    Definition,
+    Event,
     Key,
     Type,
-    Event,
-    Definition,
+    Word,
     t_connect_authors,
-    t_connect_words,
     t_connect_keys,
+    t_connect_words,
 )
 
 

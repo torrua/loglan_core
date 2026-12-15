@@ -2,8 +2,12 @@
 This module provides utility functions for the loglan_core package.
 """
 
-from sqlalchemy import select, true, func
-from sqlalchemy.sql.elements import BinaryExpression, BooleanClauseList
+from typing import Any
+
+from sqlalchemy import Boolean, func, select, true
+from sqlalchemy.ext.compiler import compiles
+from sqlalchemy.orm import InstrumentedAttribute
+from sqlalchemy.sql.elements import BooleanClauseList
 from sqlalchemy.sql.expression import ColumnElement
 
 from ..event import BaseEvent
@@ -30,29 +34,75 @@ def filter_word_by_event_id(event_id: int | None) -> BooleanClauseList:
     return start_id_condition & end_id_condition
 
 
+class WildcardMatch(ColumnElement[bool]):
+    """Dialect-aware wildcard match (GLOB on SQLite when case-sensitive, LIKE/ILIKE otherwise)."""
+
+    type = Boolean()
+    inherit_cache = True
+
+    def __init__(
+        self,
+        column: ColumnElement[Any] | InstrumentedAttribute[Any],
+        pattern: str,
+        case_sensitive: bool = False,
+        is_sqlite: bool | None = None,
+    ) -> None:
+        self.column = column
+        self.pattern = str(pattern)
+        self.case_sensitive = case_sensitive
+        self.is_sqlite = is_sqlite
+
+
+@compiles(WildcardMatch)
+def _compile_wildcard_default(element: WildcardMatch, compiler: Any, **kw: Any) -> str:
+    if element.is_sqlite is True and element.case_sensitive:
+        expr = element.column.op("GLOB")(element.pattern)
+        return str(compiler.process(expr, **kw))
+    sql_pattern = element.pattern.replace("*", "%").replace("?", "_")
+    expr = (
+        element.column.like(sql_pattern)
+        if element.case_sensitive
+        else element.column.ilike(sql_pattern)
+    )
+    return str(compiler.process(expr, **kw))
+
+
+@compiles(WildcardMatch, "sqlite")
+def _compile_wildcard_sqlite(element: WildcardMatch, compiler: Any, **kw: Any) -> str:
+    if element.is_sqlite is not False and element.case_sensitive:
+        expr = element.column.op("GLOB")(element.pattern)
+        return str(compiler.process(expr, **kw))
+    sql_pattern = element.pattern.replace("*", "%").replace("?", "_")
+    expr = (
+        element.column.like(sql_pattern)
+        if element.case_sensitive
+        else element.column.ilike(sql_pattern)
+    )
+    return str(compiler.process(expr, **kw))
+
+
 def filter_key_by_word_cs(
     key: str,
     case_sensitive: bool = False,
-    is_sqlite: bool = False,
-) -> BinaryExpression[bool]:
+    is_sqlite: bool | None = None,
+) -> ColumnElement[bool]:
     """
     Returns a filter condition to select keys containing a specific word.
 
     Args:
         key: The word to filter by.
         case_sensitive: Whether to perform a case-sensitive search.
-        is_sqlite: Whether the database is SQLite.
+        is_sqlite: Optional override for SQLite dialect (auto-detected if None).
 
     Returns:
-        BinaryExpression: A filter condition to select keys containing a specific word.
+        ColumnElement[bool]: A filter condition to select keys containing a specific word.
     """
-    if case_sensitive:
-        if is_sqlite:
-            return BaseKey.word.op("GLOB")(str(key))
-        key = str(key).replace("*", "%")
-        return BaseKey.word.like(key)
-    key = str(key).replace("*", "%")
-    return BaseKey.word.ilike(key)
+    return WildcardMatch(
+        BaseKey.word,
+        str(key),
+        case_sensitive=case_sensitive,
+        is_sqlite=is_sqlite,
+    )
 
 
 def filter_key_by_language(language: str | None = None) -> ColumnElement[bool]:

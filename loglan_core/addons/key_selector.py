@@ -23,20 +23,19 @@ This allows for flexible and powerful querying of keys in a codebase.
 
 from __future__ import annotations
 
-from typing import Type
-
 from sqlalchemy import select
 
 from loglan_core.relationships import t_connect_keys
-from .base_selector import BaseSelector
-from .filters import (
-    filter_word_by_event_id,
-    filter_key_by_word_cs,
-    filter_key_by_language,
-)
+
 from ..definition import BaseDefinition
 from ..key import BaseKey
 from ..word import BaseWord
+from .base_selector import BaseSelector
+from .filters import (
+    filter_key_by_language,
+    filter_key_by_word_cs,
+    filter_word_by_event_id,
+)
 
 
 class KeySelector(BaseSelector):  # pylint: disable=too-many-ancestors
@@ -53,7 +52,7 @@ class KeySelector(BaseSelector):  # pylint: disable=too-many-ancestors
 
     def __init__(
         self,
-        model: Type[BaseKey] = BaseKey,
+        model: type[BaseKey] = BaseKey,
         is_sqlite: bool = False,
         case_sensitive: bool = False,
         disable_model_check: bool = False,
@@ -97,7 +96,6 @@ class KeySelector(BaseSelector):  # pylint: disable=too-many-ancestors
             .join(BaseDefinition)
             .join(BaseWord)
             .where(filter_word_by_event_id(event_id))
-            .scalar_subquery()
         )
         self._statement = self._statement.where(self.model.id.in_(subquery))
         return self

@@ -6,9 +6,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from sqlalchemy.orm import Mapped
-from sqlalchemy.orm import mapped_column
-from sqlalchemy.orm import relationship
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .base import BaseModel
 from .relationships import t_connect_authors
@@ -169,6 +167,7 @@ class BaseAuthor(BaseModel):
     contribution: Mapped[list[BaseWord]] = relationship(
         back_populates="authors",
         secondary=t_connect_authors,
+        passive_deletes=True,
     )
     """Establishes a many-to-many relationship between the author and their associated words.
 

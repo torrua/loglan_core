@@ -1,4 +1,5 @@
 import pytest
+
 from loglan_core import Key
 
 

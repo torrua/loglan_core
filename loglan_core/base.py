@@ -4,14 +4,15 @@ Initial common functions for LOD Model Classes
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import datetime
-from typing import Any, Sequence
+from typing import Any
 
-from sqlalchemy import DateTime, String, inspect, func, select
-from sqlalchemy.ext.asyncio import AsyncAttrs
+from sqlalchemy import DateTime, String, func, inspect, select
+from sqlalchemy.ext.asyncio import AsyncAttrs, AsyncSession
 from sqlalchemy.ext.hybrid import hybrid_property
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
-from sqlalchemy.orm import Session, registry as rg
+from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
+from sqlalchemy.orm import registry as rg
 from typing_extensions import Self
 
 from loglan_core.service.annotated_types import (
@@ -155,6 +156,16 @@ class BaseModel(AsyncAttrs, DeclarativeBase):
             list: A list of all instances of the class.
         """
         return session.scalars(select(cls)).all()
+
+    @classmethod
+    async def async_get_by_id(cls: type[Self], session: AsyncSession, cid: int) -> Self | None:
+        """Asynchronously retrieve an instance by its primary key."""
+        return await session.get(cls, cid)
+
+    @classmethod
+    async def async_get_all(cls: type[Self], session: AsyncSession) -> Sequence[Self]:
+        """Asynchronously retrieve all instances of the class."""
+        return (await session.scalars(select(cls))).all()
 
     def export(self) -> dict[str, Any]:
         """

@@ -7,25 +7,24 @@ from loglan_core import (
     Syllable,
     Type,
     Word,
-    t_connect_words,
     t_connect_authors,
     t_connect_keys,
+    t_connect_words,
 )
-
 from tests.data import (
-    words,
-    changed_words,
-    types,
-    events,
     authors,
-    definitions,
-    keys,
-    un_keys,
-    syllables,
-    settings,
-    connect_words,
+    changed_words,
     connect_authors,
     connect_keys,
+    connect_words,
+    definitions,
+    events,
+    keys,
+    settings,
+    syllables,
+    types,
+    un_keys,
+    words,
 )
 
 

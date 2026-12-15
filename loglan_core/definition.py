@@ -6,16 +6,14 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from sqlalchemy import ForeignKey, Text
-from sqlalchemy.orm import Mapped
-from sqlalchemy.orm import mapped_column
-from sqlalchemy.orm import relationship
+from sqlalchemy import ForeignKey, Index, Text
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .base import BaseModel
 from .key import BaseKey
 from .relationships import t_connect_keys
 from .service.annotated_types import str_008, str_016, str_064, str_255
-from .service.table_names import T_NAME_WORDS, T_NAME_DEFINITIONS
+from .service.table_names import T_NAME_DEFINITIONS, T_NAME_WORDS
 
 if TYPE_CHECKING:
     from .word import BaseWord
@@ -43,6 +41,14 @@ class BaseDefinition(BaseModel):
     """
 
     __tablename__ = T_NAME_DEFINITIONS
+    __table_args__ = (
+        Index(
+            "ix_definitions_body_trgm",
+            "body",
+            postgresql_using="gin",
+            postgresql_ops={"body": "gin_trgm_ops"},
+        ),
+    )
 
     def __init__(  # pylint: disable=too-many-positional-arguments
         self,
@@ -76,7 +82,7 @@ class BaseDefinition(BaseModel):
         """
         return (
             f"<{self.__class__.__name__}"
-            f" ID {str(self.id)}/{self.word_id} {self.body[:20]}…>"
+            f" ID {self.id!s}/{self.word_id} {self.body[:20]}…>"
         )
 
     word_id: Mapped[int] = mapped_column(
@@ -90,7 +96,7 @@ class BaseDefinition(BaseModel):
     grammar_code: Mapped[str_008 | None]
     slots: Mapped[int | None]
     case_tags: Mapped[str_016 | None]
-    language: Mapped[str_016 | None]
+    language: Mapped[str_016 | None] = mapped_column(index=True)
     notes: Mapped[str_255 | None]
 
     APPROVED_CASE_TAGS = ("B", "C", "D", "F", "G", "J", "K", "N", "P", "S", "V")
@@ -100,6 +106,7 @@ class BaseDefinition(BaseModel):
         BaseKey,
         secondary=t_connect_keys,
         back_populates="definitions",
+        passive_deletes=True,
     )
 
     source_word: Mapped[BaseWord] = relationship(

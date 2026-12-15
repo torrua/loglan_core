@@ -1,5 +1,6 @@
 import pytest
 from sqlalchemy import select
+
 from loglan_core import Author, Word
 
 

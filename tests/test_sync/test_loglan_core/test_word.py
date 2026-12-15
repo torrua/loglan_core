@@ -1,6 +1,7 @@
 import pytest
 from sqlalchemy import select
-from loglan_core import Word, Type, Event, WordSelector, DefinitionSelector
+
+from loglan_core import DefinitionSelector, Event, Type, Word, WordSelector
 from loglan_core.addons.base_selector import BaseSelector
 
 

@@ -1,5 +1,6 @@
 import pytest
-from loglan_core import Definition, Key, Word, DefinitionSelector
+
+from loglan_core import DefinitionSelector, Word
 
 
 @pytest.mark.usefixtures("session")

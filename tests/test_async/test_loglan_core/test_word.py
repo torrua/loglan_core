@@ -1,6 +1,7 @@
 import pytest
 from sqlalchemy import select
-from loglan_core import Word, Type, Event, WordSelector
+
+from loglan_core import Event, Type, Word, WordSelector
 
 
 @pytest.mark.usefixtures("session")

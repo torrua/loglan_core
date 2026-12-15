@@ -6,18 +6,21 @@ event, key, type, and name through the WordSelector class.
 
 from __future__ import annotations
 
-from typing import Type
-
 from sqlalchemy import and_, select
 from typing_extensions import Self
 
 from loglan_core.relationships import t_connect_words
-from .base_selector import BaseSelector
-from .definition_selector import DefinitionSelector
-from .filters import filter_word_by_event_id
+
+from ..definition import BaseDefinition
 from ..key import BaseKey
 from ..type import BaseType
 from ..word import BaseWord
+from .base_selector import BaseSelector
+from .filters import (
+    filter_key_by_language,
+    filter_key_by_word_cs,
+    filter_word_by_event_id,
+)
 
 
 class WordSelector(BaseSelector):  # pylint: disable=too-many-ancestors
@@ -29,7 +32,7 @@ class WordSelector(BaseSelector):  # pylint: disable=too-many-ancestors
 
     def __init__(
         self,
-        model: Type[BaseWord] = BaseWord,
+        model: type[BaseWord] = BaseWord,
         is_sqlite: bool = False,
         case_sensitive: bool = False,
         disable_model_check: bool = False,
@@ -114,15 +117,25 @@ class WordSelector(BaseSelector):  # pylint: disable=too-many-ancestors
             Self: A query with the filter applied.
         """
 
-        definition_query = DefinitionSelector(
-            is_sqlite=self.is_sqlite,
-            case_sensitive=self.case_sensitive,
-        ).by_key(
-            key=key,
-            language=language,
+        search_key = key.word if isinstance(key, BaseKey) else key
+        filter_key = filter_key_by_word_cs(
+            search_key, self.case_sensitive, self.is_sqlite
         )
-        subquery = select(definition_query.get_statement().subquery().c.word_id)
-        self._statement = self._statement.where(self.model.id.in_(subquery))
+        filter_language = filter_key_by_language(
+            key.language if isinstance(key, BaseKey) else language
+        )
+        exists_stmt = (
+            select(1)
+            .select_from(BaseDefinition)
+            .join(BaseDefinition.keys)
+            .where(
+                BaseDefinition.word_id == self.model.id,
+                filter_key,
+                filter_language,
+            )
+            .exists()
+        )
+        self._statement = self._statement.where(exists_stmt)
         return self
 
     def by_type(

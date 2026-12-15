@@ -2,15 +2,17 @@
 This module provides a base selector for SQLAlchemy
 """
 
-from typing import Type, Iterable, Any, Sequence, cast
+from collections.abc import Iterable, Sequence
+from typing import Any, cast
 
-from sqlalchemy import select, Select, Result, ColumnElement
+from sqlalchemy import ColumnElement, Result, Select, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import Session, InstrumentedAttribute, joinedload
-from sqlalchemy.types import String, Integer
+from sqlalchemy.orm import InstrumentedAttribute, Session, joinedload
+from sqlalchemy.types import Integer, String
 from typing_extensions import Self
 
 from ..base import BaseModel
+from .filters import WildcardMatch
 
 
 class BaseSelector:  # pylint: disable=too-many-ancestors
@@ -37,8 +39,8 @@ class BaseSelector:  # pylint: disable=too-many-ancestors
 
     def __init__(
         self,
-        model: Type[BaseModel],
-        is_sqlite: bool = False,
+        model: type[BaseModel],
+        is_sqlite: bool | None = None,
         case_sensitive: bool = False,
         disable_model_check: bool = False,
     ):
@@ -71,8 +73,27 @@ class BaseSelector:  # pylint: disable=too-many-ancestors
             Self: The current instance for method chaining.
         """
         self._selected_columns = list(columns)
-        self._statement = self._statement.with_only_columns(*self._selected_columns)
+        self._statement = self._statement.with_only_columns(*self._selected_columns)  # type: ignore[assignment]
         return self
+
+    def options(self, *options: Any) -> Self:
+        """Apply SQLAlchemy loader options (e.g., selectinload, joinedload) to the statement.
+
+        Args:
+            *options: Loader options to apply.
+
+        Returns:
+            Self: The current instance for method chaining.
+        """
+        self._statement = self._statement.options(*options)
+        return self
+
+    def clone(self) -> Self:
+        """Return an independent shallow copy of this selector with its own statement."""
+        cloned = self.__class__.__new__(self.__class__)
+        cloned.__dict__.update(self.__dict__)
+        cloned._selected_columns = list(self._selected_columns)
+        return cloned
 
     def limit(self, limit: int) -> Self:
         """Limit the number of results returned.
@@ -187,15 +208,12 @@ class BaseSelector:  # pylint: disable=too-many-ancestors
         if isinstance(column.type, Integer):
             return column == int(value)
 
-        if self.is_sqlite and self.case_sensitive:
-            return column.op("GLOB")(str(value))
-
-        value = str(value).replace("*", "%")
-
-        if not self.case_sensitive:
-            return column.ilike(value)
-
-        return column.like(value)
+        return WildcardMatch(
+            column,
+            str(value),
+            case_sensitive=self.case_sensitive,
+            is_sqlite=self.is_sqlite,
+        )
 
     @property
     def statement(self) -> Select[Any]:
@@ -245,7 +263,7 @@ class BaseSelector:  # pylint: disable=too-many-ancestors
             ValueError: If the model is not an instance of BaseModel or its child.
         """
         if not issubclass(model, parent):
-            raise ValueError(f"Provided model={model} is not a inherited from {parent}")
+            raise ValueError(f"Provided model={model} is not a inherited from {parent}")  # noqa: TRY004
 
     def _get_column(
         self, key: str | InstrumentedAttribute[Any]

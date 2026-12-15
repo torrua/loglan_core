@@ -6,10 +6,11 @@ which makes it possible to work with word's sources
 from __future__ import annotations
 
 import re
-from typing import Iterable
+from collections.abc import Iterable
+from typing import ClassVar
 
-from sqlalchemy import select, or_
-from sqlalchemy.sql.selectable import Select, ScalarSelect
+from sqlalchemy import or_, select
+from sqlalchemy.sql.selectable import ScalarSelect, Select
 
 from ..type import BaseType
 from ..word import BaseWord
@@ -20,7 +21,7 @@ class WordSource:
 
     PATTERN_SOURCE = r"\d+\/\d+\w"
 
-    LANGUAGES = {
+    LANGUAGES: ClassVar[dict[str, str]] = {
         "E": "English",
         "C": "Chinese",
         "H": "Hindi",
@@ -75,7 +76,7 @@ class WordSource:
             str
         """
         if not all([self.coincidence, self.length, self.language, self.transcription]):
-            return str()
+            return ""
         return f"{self.coincidence}/{self.length}{self.language} {self.transcription}"
 
 
@@ -83,7 +84,7 @@ class WordSourcer:
     """WordSourcer Model"""
 
     # these primes have switched djifoas like 'flo' for 'folma'
-    switch_prims = [
+    switch_prims: ClassVar[list[str]] = [
         "canli",
         "farfu",
         "folma",
@@ -106,7 +107,7 @@ class WordSourcer:
         """
         # existing_prim_types = ["C", "D", "I", "L", "N", "O", "S", ]
 
-        if not word.type.group == "Prim":
+        if word.type.group != "Prim":
             return None
 
         if word.type.type_ == "C-Prim":
@@ -122,14 +123,17 @@ class WordSourcer:
         if word.type.type_ != "C-Prim":
             return None
 
-        sources = str(word.origin).split(" | ")
+        if not word.origin:
+            return []
+
+        sources = word.origin.split(" | ")
 
         return [WordSource(source) for source in sources]
 
     @classmethod
     def get_sources_cpx(
         cls, word: BaseWord, as_str: bool = False
-    ) -> Select[tuple[BaseWord]] | list[str]:
+    ) -> Select[BaseWord] | list[str]:
         """Extract source words from self.origin field accordingly
         Args:
             word (Word):
@@ -142,14 +146,14 @@ class WordSourcer:
 
         """
 
-        if not word.type.group == "Cpx":
+        if word.type.group != "Cpx":
             return []
 
         sources = cls._prepare_sources_cpx(word)
         return sources if as_str else cls.words_from_source_cpx(sources)
 
     @classmethod
-    def words_from_source_cpx(cls, sources: list[str]) -> Select[tuple[BaseWord]]:
+    def words_from_source_cpx(cls, sources: list[str]) -> Select[BaseWord]:
         """
 
         Args:
@@ -209,7 +213,7 @@ class WordSourcer:
     @classmethod
     def get_sources_cpd(
         cls, word: BaseWord, as_str: bool = False
-    ) -> Select[tuple[BaseWord]] | list[str]:
+    ) -> Select[BaseWord] | list[str]:
         """Extract source words from self.origin field accordingly
 
         Args:
@@ -221,7 +225,7 @@ class WordSourcer:
           List of words from which the self.name was created
         """
 
-        if not word.type.type_ == "Cpd":
+        if word.type.type_ != "Cpd":
             return []
 
         sources = cls._prepare_sources_cpd(word)
@@ -245,7 +249,7 @@ class WordSourcer:
         return sources
 
     @classmethod
-    def words_from_source_cpd(cls, sources: list[str]) -> Select[tuple[BaseWord]]:
+    def words_from_source_cpd(cls, sources: list[str]) -> Select[BaseWord]:
         """
 
         Args:

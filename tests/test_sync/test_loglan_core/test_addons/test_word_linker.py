@@ -1,12 +1,12 @@
 """Base Addon Word Linker unit tests."""
 
 import pytest
+from sqlalchemy import delete, select
 
-from sqlalchemy import select, delete
 from loglan_core.addons.word_linker import WordLinker
-from loglan_core.word import BaseWord as Word
 from loglan_core.author import BaseAuthor as Author
 from loglan_core.relationships import t_connect_words
+from loglan_core.word import BaseWord as Word
 
 
 @pytest.mark.usefixtures("db_session")

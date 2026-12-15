@@ -1,10 +1,12 @@
 """Base Model unit tests."""
 
+from typing import ClassVar
+
 import pytest
 
 from loglan_core import Word
-from loglan_core.addons.word_sourcer import WordSourcer, WordSource, OriginParser
 from loglan_core.addons.word_selector import WordSelector
+from loglan_core.addons.word_sourcer import OriginParser, WordSource, WordSourcer
 from tests.data import other_words
 
 
@@ -15,7 +17,7 @@ class TestWordSources:
     aws = WordSourcer()
 
     # words_objects = [Word(**obj) for obj in other_words]
-    types = []
+    types: ClassVar[list] = []
 
     def test_get_sources_afx(self, db_session):
 

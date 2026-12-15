@@ -1,14 +1,15 @@
-from typing import AsyncGenerator
+from collections.abc import AsyncGenerator
 
 import pytest
 from sqlalchemy.ext.asyncio import (
     AsyncConnection,
     AsyncSession,
-    create_async_engine,
     AsyncTransaction,
+    create_async_engine,
 )
 
 from loglan_core import Base
+
 from ..objects import add_objects, link_objects
 
 DATABASE_URL = "sqlite+aiosqlite://"

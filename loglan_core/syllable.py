@@ -2,7 +2,7 @@
 This module contains a basic Syllable Model
 """
 
-from sqlalchemy.orm import mapped_column, Mapped
+from sqlalchemy.orm import Mapped, mapped_column
 
 from .base import BaseModel
 from .service.annotated_types import str_008, str_032

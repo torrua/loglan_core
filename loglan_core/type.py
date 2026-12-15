@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from sqlalchemy.orm import relationship, mapped_column, Mapped
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .base import BaseModel
 from .service.annotated_types import str_016, str_255
@@ -52,8 +52,8 @@ class BaseType(BaseModel):
     type_: Mapped[str_016] = mapped_column(
         "type", nullable=False, index=True
     )  # E.g. 2-Cpx, C-Prim
-    type_x: Mapped[str_016] = mapped_column(nullable=False)  # E.g. Predicate, Predicate
-    group: Mapped[str_016] = mapped_column(nullable=False)  # E.g. Cpx, Prim
+    type_x: Mapped[str_016] = mapped_column(nullable=False, index=True)  # E.g. Predicate, Predicate
+    group: Mapped[str_016] = mapped_column(nullable=False, index=True)  # E.g. Cpx, Prim
     parentable: Mapped[bool] = mapped_column(nullable=False)  # E.g. True, False
     description: Mapped[str_255 | None]  # E.g. Two-term Complex, ...
 

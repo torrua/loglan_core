@@ -1,4 +1,5 @@
 import pytest
+
 from loglan_core.addons.word_sourcer import WordSource
 from tests.data import word_sources
 

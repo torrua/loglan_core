@@ -18,17 +18,18 @@ Each of these tables is defined with SQLAlchemy's Table construct
 and includes indices on key columns to enhance query performance.
 """
 
-from sqlalchemy import Column, ForeignKey, Table, Index
+from sqlalchemy import Column, ForeignKey, Index, Table
 
 from loglan_core.service.table_names import (
     T_NAME_AUTHORS,
+    T_NAME_CONNECT_AUTHORS,
+    T_NAME_CONNECT_KEYS,
+    T_NAME_CONNECT_WORDS,
+    T_NAME_DEFINITIONS,
     T_NAME_KEYS,
     T_NAME_WORDS,
-    T_NAME_DEFINITIONS,
-    T_NAME_CONNECT_AUTHORS,
-    T_NAME_CONNECT_WORDS,
-    T_NAME_CONNECT_KEYS,
 )
+
 from .base import BaseModel as Base
 
 t_connect_authors = Table(

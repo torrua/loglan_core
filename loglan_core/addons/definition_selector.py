@@ -11,20 +11,18 @@ Classes:
 
 from __future__ import annotations
 
-from typing import Type
-
 from sqlalchemy import select, true
 from typing_extensions import Self
 
-from .base_selector import BaseSelector
-from .filters import (
-    filter_word_by_event_id,
-    filter_key_by_word_cs,
-    filter_key_by_language,
-)
 from ..definition import BaseDefinition
 from ..key import BaseKey
 from ..word import BaseWord
+from .base_selector import BaseSelector
+from .filters import (
+    filter_key_by_language,
+    filter_key_by_word_cs,
+    filter_word_by_event_id,
+)
 
 
 class DefinitionSelector(BaseSelector):  # pylint: disable=too-many-ancestors
@@ -50,7 +48,7 @@ class DefinitionSelector(BaseSelector):  # pylint: disable=too-many-ancestors
 
     def __init__(
         self,
-        model: Type[BaseDefinition] = BaseDefinition,
+        model: type[BaseDefinition] = BaseDefinition,
         is_sqlite: bool = False,
         case_sensitive: bool = False,
         disable_model_check: bool = False,

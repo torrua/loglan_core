@@ -4,13 +4,15 @@ Tests for Alembic migrations.
 
 import os
 import tempfile
+
 import pytest
 
 pytest.importorskip("alembic")
 
 from alembic.config import Config  # pylint: disable=wrong-import-position
-from alembic import command  # pylint: disable=wrong-import-position
 from sqlalchemy import create_engine, inspect  # pylint: disable=wrong-import-position
+
+from alembic import command  # pylint: disable=wrong-import-position
 
 
 def test_alembic_upgrade_and_downgrade():
