@@ -47,7 +47,7 @@ from loglan_core import Word, Type, Event, Key
 
 stmt = select(Word).where(Word.by_name("kak*"), Word.by_event())
 ```
-For more details please look into [Intro](examples/intro.md) and [Word](examples/word.md) documentation with examples or read the [detailed package description](https://loglan-core.readthedocs.io/en/latest/).
+For more details please look into [Intro](examples/intro.md), [Word](examples/word.md) and [Queries](examples/queries.md) documentation with examples or read the [detailed package description](https://loglan-core.readthedocs.io/en/latest/).
 
 ## License
 Loglan-Core is licensed under the MIT license.

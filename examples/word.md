@@ -8,16 +8,13 @@ Let's look at the definition of the word "proga" from the LOD dictionary.
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Used in: fanpogsea; pogdai; pogleu; pogmai; pogmao; pognakso; pogpai; pogsea; selkopyproga;
 
 ## Get Word Object Itself
-First we need to get the Word object.
-This can be done using `by_name` method of special class [WordSelector](word_selector.md). 
-This method returns a statement for the database, which we execute using the `session` object.
+First we need to get the Word object using SQLAlchemy `select()` and `Word.by_name`:
 
 ```python
-from loglan_core.addons.word_selector import WordSelector
+from sqlalchemy import select
+from loglan_core import Word
 
-word = WordSelector().by_name("proga").scalar(session)
-# or via SQLAlchemy statement:
-word = session.scalar(WordSelector().by_name("proga").statement)
+word = session.scalar(select(Word).where(Word.by_name("proga")))
 
 print(word)
 >>> <BaseWord ID **** proga>
@@ -41,7 +38,7 @@ print(word.__dict__)
         'origin_x': '', 
         'match': '',
         'rank': '7+',
-        'year': datetime.date(1993, 1, 1),
+        'year': 1993,
         'notes': None,
 }
 ```
@@ -117,7 +114,7 @@ print(word.keys)
     ]
 ```
 
-### Word's Derivatives, Complexes, Affixes, and Djifoa
+### Word's Derivatives, Complexes, and Djifoa
 _This includes the so-called __“djifoa”__, that is, short forms of the word and complexes - 
 derived words consisting of several djifoa. For example, the short form of the word __“proga”__ is __“pog”__. 
 And __“pogleu”__ is a complex consisting of two parts - p(r)og(a)+le(ng)u - and means “programming language”._
@@ -141,8 +138,8 @@ print(word.derivatives)
 
 _You can also access filtered derivatives directly via hybrid properties (which can also be used in SQL expressions):_
 ```python
-print(word.affixes)    # or word.djifoa: returns only affix forms
-print(word.complexes)  # returns only complex words derived with this word's affixes
+print(word.djifoa)     # returns only djifoa (affix) forms
+print(word.complexes)  # returns only complex words derived with this word's djifoa
 ```
 
 ## Finally
