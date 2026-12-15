@@ -7,7 +7,7 @@ from __future__ import annotations
 import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Text
+from sqlalchemy import ColumnElement, Text, func, select
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .base import BaseModel
@@ -37,23 +37,6 @@ class BaseEvent(BaseModel):
     """
 
     __tablename__ = T_NAME_EVENTS
-
-    def __init__(  # pylint: disable=too-many-positional-arguments
-        self,
-        event_id: int,
-        name: str,
-        date: datetime.date,
-        definition: str,
-        annotation: str,
-        suffix: str,
-    ) -> None:
-        super().__init__()
-        self.event_id = event_id
-        self.name = name
-        self.date = date
-        self.definition = definition
-        self.annotation = annotation
-        self.suffix = suffix
 
     def __str__(self) -> str:
         return (
@@ -92,3 +75,13 @@ class BaseEvent(BaseModel):
         back_populates="event_start",
         foreign_keys="BaseWord.event_start_id",
     )
+
+    @classmethod
+    def by_event(cls, event_id: int) -> ColumnElement[bool]:
+        """Filter events by event_id."""
+        return cls.event_id == event_id
+
+    @classmethod
+    def latest(cls) -> ColumnElement[bool]:
+        """Filter for the latest event (highest event_id)."""
+        return cls.event_id == select(func.max(cls.event_id)).scalar_subquery()

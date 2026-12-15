@@ -12,7 +12,7 @@ __email__ = "torrua@gmail.com"
 try:
     __version__ = version("Loglan-Core")
 except PackageNotFoundError:
-    __version__ = "0.6.2"
+    __version__ = "0.7.0"
 
 from loglan_core.relationships import (
     t_connect_authors,
@@ -20,11 +20,7 @@ from loglan_core.relationships import (
     t_connect_words,
 )
 
-from .addons.base_selector import BaseSelector
-from .addons.definition_selector import DefinitionSelector
-from .addons.key_selector import KeySelector
 from .addons.word_linker import WordLinker
-from .addons.word_selector import WordSelector
 from .addons.word_sourcer import WordSource, WordSourcer
 from .author import BaseAuthor as Author
 from .base import BaseModel as Base
@@ -40,18 +36,14 @@ from .word_spell import BaseWordSpell as WordSpell
 __all__ = (
     "Author",
     "Base",
-    "BaseSelector",
     "Definition",
-    "DefinitionSelector",
     "Event",
     "Key",
-    "KeySelector",
     "Setting",
     "Syllable",
     "Type",
     "Word",
     "WordLinker",
-    "WordSelector",
     "WordSource",
     "WordSourcer",
     "WordSpell",

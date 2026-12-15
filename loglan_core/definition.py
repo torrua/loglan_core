@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from sqlalchemy import ForeignKey, Index, Text
+from sqlalchemy import ColumnElement, ForeignKey, Index, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .base import BaseModel
@@ -49,29 +49,6 @@ class BaseDefinition(BaseModel):
             postgresql_ops={"body": "gin_trgm_ops"},
         ),
     )
-
-    def __init__(  # pylint: disable=too-many-positional-arguments
-        self,
-        word_id: int,
-        position: int,
-        body: str,
-        usage: str | None = None,
-        grammar_code: str | None = None,
-        slots: int | None = None,
-        case_tags: str | None = None,
-        language: str | None = None,
-        notes: str | None = None,
-    ) -> None:
-        super().__init__()
-        self.word_id = word_id
-        self.position = position
-        self.usage = usage
-        self.grammar_code = grammar_code
-        self.slots = slots
-        self.case_tags = case_tags
-        self.body = body
-        self.language = language
-        self.notes = notes
 
     def __str__(self) -> str:
         """
@@ -125,3 +102,41 @@ class BaseDefinition(BaseModel):
         sl_str = self.slots or ""
         gr_str = self.grammar_code or ""
         return f"({sl_str}{gr_str})" if sl_str or gr_str else ""
+
+    @classmethod
+    def by_key(
+        cls,
+        key: BaseKey | str,
+        language: str | None = None,
+        case_sensitive: bool = False,
+    ) -> ColumnElement[bool]:
+        """Filter definitions associated with a vernacular key."""
+        from loglan_core.addons.filters import filter_definition_by_key
+
+        return filter_definition_by_key(
+            key=key,
+            language=language,
+            model=cls,
+            case_sensitive=case_sensitive,
+        )
+
+    @classmethod
+    def by_language(cls, language: str | None = None) -> ColumnElement[bool]:
+        """Filter definitions by language."""
+        from loglan_core.addons.filters import filter_definition_by_language
+
+        return filter_definition_by_language(language, model=cls)
+
+    @classmethod
+    def by_event(cls, event_id: int | None = None) -> ColumnElement[bool]:
+        """Filter definitions belonging to words active at event_id."""
+        from loglan_core.addons.filters import filter_definition_by_event
+
+        return filter_definition_by_event(event_id, model=cls)
+
+    @classmethod
+    def search(cls, text: str, case_sensitive: bool = False) -> ColumnElement[bool]:
+        """Substring search across definition body."""
+        from loglan_core.addons.filters import WildcardMatch
+
+        return WildcardMatch(cls.body, f"*{text}*", case_sensitive=case_sensitive)

@@ -27,19 +27,6 @@ class BaseSetting(BaseModel):
 
     __tablename__ = T_NAME_SETTINGS
 
-    def __init__(
-        self,
-        date: datetime,
-        db_version: int,
-        last_word_id: int,
-        db_release: str,
-    ) -> None:
-        super().__init__()
-        self.date = date
-        self.db_version = db_version
-        self.last_word_id = last_word_id
-        self.db_release = db_release
-
     def __str__(self) -> str:
         """
         Returns:

@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Index, UniqueConstraint
+from sqlalchemy import ColumnElement, Index, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .base import BaseModel
@@ -51,11 +51,6 @@ class BaseKey(BaseModel):
         ),
     )
 
-    def __init__(self, word: str, language: str) -> None:
-        super().__init__()
-        self.word = word
-        self.language = language
-
     def __str__(self) -> str:
         return f"<{self.__class__.__name__} {self.id} '{self.word}' ({self.language})>"
 
@@ -72,3 +67,24 @@ class BaseKey(BaseModel):
         back_populates="keys",
         passive_deletes=True,
     )
+
+    @classmethod
+    def by_word(cls, word: str, case_sensitive: bool = False) -> ColumnElement[bool]:
+        """Filter keys by vernacular word with wildcard support."""
+        from loglan_core.addons.filters import filter_key_by_word_cs
+
+        return filter_key_by_word_cs(word, case_sensitive=case_sensitive)
+
+    @classmethod
+    def by_language(cls, language: str | None = None) -> ColumnElement[bool]:
+        """Filter keys by language."""
+        from loglan_core.addons.filters import filter_key_by_language
+
+        return filter_key_by_language(language)
+
+    @classmethod
+    def by_event(cls, event_id: int | None = None) -> ColumnElement[bool]:
+        """Filter keys belonging to definitions of words active at event_id."""
+        from loglan_core.addons.filters import filter_key_by_event
+
+        return filter_key_by_event(event_id, model=cls)

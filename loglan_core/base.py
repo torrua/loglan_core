@@ -8,10 +8,10 @@ from collections.abc import Sequence
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import DateTime, String, func, inspect, select
+from sqlalchemy import ColumnElement, DateTime, String, func, inspect, select
 from sqlalchemy.ext.asyncio import AsyncAttrs, AsyncSession
 from sqlalchemy.ext.hybrid import hybrid_property
-from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
+from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, selectinload
 from sqlalchemy.orm import registry as rg
 from typing_extensions import Self
 
@@ -305,3 +305,16 @@ class BaseModel(AsyncAttrs, DeclarativeBase):
         return {
             key for key, value in cls.__dict__.items() if isinstance(value, property)
         }
+
+    @classmethod
+    def like(cls, case_sensitive: bool = False, **kwargs: Any) -> ColumnElement[bool]:
+        """Build a combined AND filter condition for column-value pairs on this model."""
+        from loglan_core.addons.filters import filter_model_like
+
+        return filter_model_like(cls, case_sensitive=case_sensitive, **kwargs)
+
+    @classmethod
+    def eager_options(cls, *selected: str) -> list[Any]:
+        """Return selectinload options for all (or selected) relationships on this model."""
+        rels = selected or cls.relationships()
+        return [selectinload(getattr(cls, rel)) for rel in rels]

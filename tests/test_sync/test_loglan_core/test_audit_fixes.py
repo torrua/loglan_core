@@ -1,6 +1,7 @@
-"""Regression tests for audit fixes in loglan_core 0.6.1."""
+"""Regression tests for audit fixes in loglan_core."""
 
 from sqlalchemy import text
+from sqlalchemy.dialects import postgresql
 
 from loglan_core import Word
 from loglan_core.addons.filters import filter_key_by_word_cs
@@ -23,11 +24,15 @@ def test_word_notes_none_is_sql_null(db_session):
 
 def test_filter_key_by_word_question_mark_wildcard():
     """LC-1: '?' should be translated to '_' in LIKE/ILIKE branches."""
-    cond_ilike = filter_key_by_word_cs("a?c", case_sensitive=False, is_sqlite=False)
-    assert "a_c" in str(cond_ilike.compile(compile_kwargs={"literal_binds": True}))
+    cond_ilike = filter_key_by_word_cs("a?c", case_sensitive=False)
+    assert "a_c" in str(
+        cond_ilike.compile(dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True})
+    )
 
-    cond_like = filter_key_by_word_cs("a?c", case_sensitive=True, is_sqlite=False)
-    assert "a_c" in str(cond_like.compile(compile_kwargs={"literal_binds": True}))
+    cond_like = filter_key_by_word_cs("a?c", case_sensitive=True)
+    assert "a_c" in str(
+        cond_like.compile(dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True})
+    )
 
 
 def test_word_sourcer_c_prim_origin_none():

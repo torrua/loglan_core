@@ -2,6 +2,7 @@
 This module contains a basic Syllable Model
 """
 
+from sqlalchemy import ColumnElement
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .base import BaseModel
@@ -25,17 +26,6 @@ class BaseSyllable(BaseModel):
 
     __tablename__ = T_NAME_SYLLABLES
 
-    def __init__(
-        self,
-        name: str,
-        type_: str,
-        allowed: bool,
-    ) -> None:
-        super().__init__()
-        self.name = name
-        self.type_ = type_
-        self.allowed = allowed
-
     def __str__(self) -> str:
         """
         Returns:
@@ -55,3 +45,13 @@ class BaseSyllable(BaseModel):
     allowed: Mapped[bool] = mapped_column(nullable=False)
     """*Is this syllable acceptable in grammar*  
             **bool** : nullable=False, unique=False"""
+
+    @classmethod
+    def allowed_only(cls) -> ColumnElement[bool]:
+        """Filter only grammatically allowed syllables."""
+        return cls.allowed.is_(True)
+
+    @classmethod
+    def by_type(cls, type_: str) -> ColumnElement[bool]:
+        """Filter syllables by syllable type."""
+        return cls.type_ == type_

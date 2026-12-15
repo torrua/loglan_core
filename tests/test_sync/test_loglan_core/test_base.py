@@ -32,12 +32,11 @@ class TestBase:
             "rank": "1.0",
             "tid_old": None,
             "type_id": 2,
-            "year": datetime.date(1975, 1, 1),
+            "year": 1975,
         }
 
     def test_attributes_all(self):
         assert Word.attributes_all() == {
-            "affixes",
             "authors",
             "complexes",
             "definitions",
@@ -86,7 +85,6 @@ class TestBase:
 
     def test_attributes_extended(self):
         assert Word.attributes_extended() == {
-            "affixes",
             "authors",
             "complexes",
             "definitions",
@@ -146,7 +144,7 @@ class TestBase:
         }
 
     def test_hybrid_properties(self):
-        assert Word.hybrid_properties() == {"affixes", "complexes", "djifoa"}
+        assert Word.hybrid_properties() == {"complexes", "djifoa"}
 
     def test_created_and_updated_timestamps(self, db_session):
         word: Word = Word.get_by_id(db_session, 1)

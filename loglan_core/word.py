@@ -4,10 +4,9 @@ This module contains a basic Word Model.
 
 from __future__ import annotations
 
-import datetime
 from typing import TYPE_CHECKING, Any, cast
 
-from sqlalchemy import JSON, ForeignKey, Index, and_
+from sqlalchemy import JSON, ColumnElement, ForeignKey, Index, SmallInteger, and_
 from sqlalchemy.ext.hybrid import Comparator, hybrid_property
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -118,94 +117,6 @@ class BaseWord(BaseModel):
         ),
     )
 
-    def __init__(  # pylint: disable=too-many-positional-arguments
-        self,
-        id_old: int,
-        name: str,
-        type_id: int,
-        event_start_id: int,
-        event_end_id: int | None = None,
-        tid_old: int | None = None,
-        origin: str | None = None,
-        origin_x: str | None = None,
-        match: str | None = None,
-        rank: str | None = None,
-        year: datetime.date | None = None,
-        notes: dict[str, Any] | None = None,
-    ) -> None:
-        """
-        Initializes a BaseWord instance.
-
-        This constructor sets up a new word with the provided attributes. It is
-        essential for creating instances of the `BaseWord` class, allowing for
-        the storage of detailed information about each word in the database.
-
-        Args:
-            id_old (int):
-                Legacy ID for compatibility with older databases. This field is
-                required and cannot be null.
-
-            name (str):
-                The name of the word.
-
-            type_id (int):
-                Foreign key referencing the type of the word. This field is
-                required and establishes the relationship with the `BaseType` model.
-
-            event_start_id (int):
-                Foreign key referencing the start event associated with the word.
-                This field is required.
-
-            event_end_id (int | None, optional):
-                Foreign key referencing the end event associated with the word.
-                This field is optional and can be set to None if there is no end event.
-
-            tid_old (int | None, optional):
-                Legacy TID for compatibility with older databases. This field is
-                optional and can be set to None.
-
-            origin (str | None, optional):
-                The origin of the word. This field is optional and can be set to
-                None if the origin is not known.
-
-            origin_x (str | None, optional):
-                Additional origin information. This field is optional and can be
-                set to None if no additional information is available.
-
-            match (str | None, optional):
-                Matching criteria for the word. This field is optional and can be
-                set to None if no specific matching criteria are defined.
-
-            rank (str | None, optional):
-                Rank of the word. This field is optional and can be set to None
-                if no rank is assigned.
-
-            year (datetime.date | None, optional):
-                Year associated with the word. This field is optional and can be
-                set to None if the year is not specified.
-
-            notes (dict[str, Any] | None, optional):
-                Additional notes about the word, stored as a JSON-encoded dictionary.
-                This field is optional and can be set to None if no notes are provided.
-        """
-        super().__init__()
-
-        self.id_old = id_old
-        self.name = name
-        self.type_id = type_id
-        self.event_start_id = event_start_id
-
-        self.event_end_id = event_end_id
-        self.tid_old = tid_old
-
-        self.origin = origin
-        self.origin_x = origin_x
-        self.match = match
-        self.rank = rank
-        self.year = year
-
-        self.notes = notes
-
     def __str__(self) -> str:
         """Returns a string representation of the BaseWord instance.
 
@@ -283,7 +194,7 @@ class BaseWord(BaseModel):
     - **Nullable**: True
     """
 
-    year: Mapped[datetime.date | None]
+    year: Mapped[int | None] = mapped_column(SmallInteger)
     """Year associated with the word.
 
     This attribute represents the year that is relevant to the word, such as the 
@@ -509,21 +420,6 @@ class BaseWord(BaseModel):
         return _DerivativeFilterComparator(cls.derivatives, BaseType.type_x == "Affix")
 
     @hybrid_property
-    def affixes(self) -> list[BaseWord]:
-        """List of djifoa derived from the word. Alias for `djifoa`, for backwards compatibility.
-
-        Returns:
-            list[BaseWord]: A list of djifoa that are derived from the word.
-        """
-        return self.djifoa
-
-    @affixes.comparator  # type: ignore[no-redef]
-    @classmethod
-    def affixes(cls) -> _DerivativeFilterComparator:
-        """SQL comparator for affixes hybrid property."""
-        return _DerivativeFilterComparator(cls.derivatives, BaseType.type_x == "Affix")
-
-    @hybrid_property
     def complexes(self) -> list[BaseWord]:
         """List of complexes derived from the word.
 
@@ -554,4 +450,85 @@ class BaseWord(BaseModel):
         return sorted(
             {key for definition in self.definitions for key in definition.keys},
             key=lambda k: (k.word, k.language),
+        )
+
+    @classmethod
+    def by_name(cls, name: str, case_sensitive: bool = False) -> ColumnElement[bool]:
+        """Filter words by spelling/name with wildcard support."""
+        from loglan_core.addons.filters import filter_word_by_name
+
+        return filter_word_by_name(name, model=cls, case_sensitive=case_sensitive)
+
+    @classmethod
+    def by_type(
+        cls,
+        type_: BaseType | str | None = None,
+        type_x: str | None = None,
+        group: str | None = None,
+    ) -> ColumnElement[bool]:
+        """Filter words by BaseType instance or type_/type_x/group wildcard patterns."""
+        from loglan_core.addons.filters import filter_word_by_type
+
+        return filter_word_by_type(type_=type_, type_x=type_x, group=group, model=cls)
+
+    @classmethod
+    def by_key(
+        cls,
+        key: Any,
+        language: str | None = None,
+        case_sensitive: bool = False,
+    ) -> ColumnElement[bool]:
+        """Filter words associated with a vernacular key."""
+        from loglan_core.addons.filters import filter_word_by_key
+
+        return filter_word_by_key(
+            key=key,
+            language=language,
+            model=cls,
+            case_sensitive=case_sensitive,
+        )
+
+    @classmethod
+    def by_event(cls, event_id: int | None = None) -> ColumnElement[bool]:
+        """Filter words active at the given event_id (latest if None)."""
+        from loglan_core.addons.filters import filter_word_by_event_id
+
+        return filter_word_by_event_id(event_id)
+
+    @classmethod
+    def by_derivatives(cls, word_id: int) -> ColumnElement[bool]:
+        """Filter words derived from the given parent word_id."""
+        from loglan_core.addons.filters import filter_word_derivatives
+
+        return filter_word_derivatives(word_id, model=cls)
+
+    @classmethod
+    def by_author(cls, abbreviation: str) -> ColumnElement[bool]:
+        """Filter words contributed by an author with the given abbreviation."""
+        return cls.authors.any(BaseAuthor.abbreviation == abbreviation)
+
+    @classmethod
+    def by_origin(cls, pattern: str, case_sensitive: bool = False) -> ColumnElement[bool]:
+        """Filter words by etymological origin pattern with wildcard support."""
+        from loglan_core.addons.filters import get_column_like_condition
+
+        return get_column_like_condition(cls.origin, pattern, case_sensitive=case_sensitive)
+
+    @classmethod
+    def by_origin_x(cls, pattern: str, case_sensitive: bool = False) -> ColumnElement[bool]:
+        """Filter words by extended origin (origin_x) pattern with wildcard support."""
+        from loglan_core.addons.filters import get_column_like_condition
+
+        return get_column_like_condition(cls.origin_x, pattern, case_sensitive=case_sensitive)
+
+    @classmethod
+    def search(cls, text: str, case_sensitive: bool = False) -> ColumnElement[bool]:
+        """Substring search across word name, origin, and origin_x."""
+        from loglan_core.addons.filters import WildcardMatch
+
+        pattern = f"*{text}*"
+        return (
+            WildcardMatch(cls.name, pattern, case_sensitive=case_sensitive)
+            | WildcardMatch(cls.origin, pattern, case_sensitive=case_sensitive)
+            | WildcardMatch(cls.origin_x, pattern, case_sensitive=case_sensitive)
         )

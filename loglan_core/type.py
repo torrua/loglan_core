@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from sqlalchemy import ColumnElement, and_, true
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .base import BaseModel
@@ -20,24 +21,6 @@ class BaseType(BaseModel):
     """BaseType model"""
 
     __tablename__ = T_NAME_TYPES
-
-    def __init__(  # pylint: disable=too-many-positional-arguments
-        self,
-        type_: str,
-        type_x: str,
-        group: str,
-        parentable: bool,
-        description: str | None = None,
-    ) -> None:
-        """
-        Returns:
-        """
-        super().__init__()
-        self.type_ = type_
-        self.type_x = type_x
-        self.group = group
-        self.parentable = parentable
-        self.description = description
 
     def __str__(self) -> str:
         """
@@ -60,3 +43,15 @@ class BaseType(BaseModel):
     words: Mapped[list[BaseWord]] = relationship(
         back_populates="type",
     )
+
+    @classmethod
+    def by_type(
+        cls,
+        type_: str | None = None,
+        type_x: str | None = None,
+        group: str | None = None,
+    ) -> ColumnElement[bool]:
+        """Filter types by type_, type_x, or group wildcard patterns."""
+        values = ((cls.type_, type_), (cls.type_x, type_x), (cls.group, group))
+        filters = [col.ilike(str(val).replace("*", "%")) for col, val in values if val]
+        return and_(*filters) if filters else true()

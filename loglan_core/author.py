@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from sqlalchemy import ColumnElement
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .base import BaseModel
@@ -57,48 +58,6 @@ class BaseAuthor(BaseModel):
     """
 
     __tablename__ = T_NAME_AUTHORS
-
-    def __init__(
-        self,
-        abbreviation: str,
-        full_name: str | None = None,
-        notes: str | None = None,
-    ) -> None:
-        """Initializes a BaseAuthor instance.
-
-        This constructor sets up a new author with the provided abbreviation,
-        full name, and optional notes. The abbreviation must be unique and is
-        used in the LOD (Loglan Online Dictionary) dictionary. The full name
-        and notes are optional and can be used to provide additional context
-        about the author.
-
-        Args:
-            abbreviation (str):
-                A unique abbreviation for the author, used for identification
-                in various contexts, including the LOD dictionary. This field
-                is required and cannot be null.
-
-            full_name (str | None, optional):
-                The full name of the author. This field is optional and can be
-                set to None if the full name is not available.
-
-            notes (str | None, optional):
-                Any additional information or notes about the author. This field
-                is also optional and can be set to None if no notes are provided.
-
-        Examples:
-            To create a new author instance:
-
-            .. code-block:: python
-
-                author_jcb = BaseAuthor(abbreviation='JCB', full_name='James Cooke Brown')
-                author_l4 = BaseAuthor(abbreviation='L4', full_name='Loglan 4&5',
-                notes='The printed-on-paper book, 1975 version of the dictionary.')
-        """
-        super().__init__()
-        self.abbreviation = abbreviation
-        self.full_name = full_name
-        self.notes = notes
 
     def __str__(self) -> str:
         """Returns a string representation of the BaseAuthor instance.
@@ -187,3 +146,8 @@ class BaseAuthor(BaseModel):
         Mapped[list[BaseWord]]: A list of :class:`~loglan_core.word.BaseWord` 
         instances that are associated with the current author instance.
     """
+
+    @classmethod
+    def by_abbreviation(cls, abbreviation: str) -> ColumnElement[bool]:
+        """Filter authors by abbreviation."""
+        return cls.abbreviation == abbreviation

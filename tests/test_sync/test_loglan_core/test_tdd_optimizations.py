@@ -1,10 +1,11 @@
 """TDD tests for SQLAlchemy 2.0 & SQL optimization improvements in loglan_core."""
 
-from sqlalchemy import event
+from sqlalchemy import event, select
 from sqlalchemy.orm import selectinload
 
+import loglan_core
 from loglan_core import Author, Definition, Key, Word
-from loglan_core.addons.word_selector import WordSelector
+from loglan_core.addons.filters import filter_word_by_key
 from loglan_core.type import BaseType
 
 
@@ -33,15 +34,9 @@ def test_missing_indexes_present():
     assert "group" in type_indexes
 
 
-def test_base_selector_supports_options(db_session):
-    """BaseSelector.options() should apply loader options like selectinload."""
-    stmt = WordSelector().options(selectinload(Word.definitions)).get_statement()
-    assert len(stmt._with_options) == 1
-
-
-def test_word_selector_by_key_avoids_triple_nested_subquery():
-    """WordSelector.by_key should compile without triple-nested subqueries."""
-    stmt = WordSelector().by_key("test").get_statement()
+def test_filter_word_by_key_uses_exists():
+    """filter_word_by_key should compile using EXISTS without triple-nested subqueries."""
+    stmt = select(Word).where(filter_word_by_key("test")).options(selectinload(Word.definitions))
     sql = str(stmt.compile(compile_kwargs={"literal_binds": True}))
     assert "EXISTS" in sql.upper()
 
@@ -71,21 +66,10 @@ def test_passive_delete_skips_orm_select_on_definitions(db_session):
 
 def test_version_matches_pyproject():
     """loglan_core.__version__ should stay in sync with package metadata."""
-    import loglan_core
-
-    assert loglan_core.__version__ == "0.6.2"
+    assert loglan_core.__version__ == "0.7.0"
 
 
 def test_key_has_composite_word_language_index():
     """BaseKey should have a composite index on (word, language)."""
     index_names = {idx.name for idx in Key.__table__.indexes}
     assert "index_key_word_language" in index_names
-
-
-def test_base_selector_clone_is_independent():
-    """BaseSelector.clone() should allow branching queries without mutating the base."""
-    base = WordSelector().by_name("a*")
-    branch = base.clone().limit(5)
-    assert "LIMIT" in str(branch.get_statement()).upper()
-    assert "LIMIT" not in str(base.get_statement()).upper()
-

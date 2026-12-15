@@ -27,7 +27,7 @@ T_NAME_DEFINITIONS = "definitions"
 """`str` : `__tablename__` value for `BaseDefinition` table"""
 
 T_NAME_WORD_SPELLS = "word_spells"
-"""`str` : `__tablename__` value for `BaseWordSpell` table"""
+"""`str` : Legacy constant kept for backward compatibility (BaseWordSpell maps to `words`)"""
 
 T_NAME_CONNECT_AUTHORS = "connect_authors"
 """`str` : `__tablename__` value for `t_connect_authors` table"""
